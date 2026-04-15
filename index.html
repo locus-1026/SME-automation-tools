@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SME 自动化蓝图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f0f2f0; --surface: #fff; --surface2: #f5f6f4;
+  --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.15);
+  --text: #1a1a18; --text2: #555550; --text3: #999990;
+  --accent: #d4a017; --accent-bg: #fdf6e3; --accent-border: rgba(212,160,23,0.3);
+  --green: #1a7a4a; --green-bg: #eaf7f0; --green-border: rgba(26,122,74,0.25);
+  --blue: #1a5c9e; --blue-bg: #ddeeff; --blue-border: rgba(74,144,217,0.35);
+  --serif: 'DM Serif Display', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --radius: 14px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 2px 8px rgba(0,0,0,0.08), 0 12px 32px rgba(0,0,0,0.08);
+  --trans: 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+.page { min-height: 100vh; display: none; opacity: 0; flex-direction: column; transition: opacity 0.32s ease; }
+.page.active { display: flex; }
+.page.visible { opacity: 1; }
+
+/* NAV */
+.top-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 48px; background: var(--surface); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 20;
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.nav-logo-icon { width: 30px; height: 30px; border-radius: 7px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.nav-badge { font-size: 11px; color: var(--accent); background: var(--accent-bg); border: 1px solid var(--accent-border); padding: 3px 10px; border-radius: 20px; font-weight: 600; letter-spacing: 0.04em; }
+
+/* ══ PAGE 1: MIND MAP ══ */
+#page1 { background: var(--bg); }
+.p1-layout { display: grid; grid-template-columns: 400px 1fr; min-height: calc(100vh - 67px); }
+
+.p1-left { padding: 44px 40px 44px 48px; display: flex; flex-direction: column; justify-content: space-between; background: var(--surface); border-right: 1px solid var(--border); }
+.p1-headline { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 0 24px; }
+.p1-eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); background: var(--accent-bg); border: 1px solid var(--accent-border); padding: 5px 12px; border-radius: 20px; width: fit-content; margin-bottom: 18px; }
+.p1-left h1 { font-family: var(--serif); font-size: clamp(30px, 3vw, 44px); line-height: 1.1; letter-spacing: -0.02em; color: var(--text); margin-bottom: 14px; }
+.p1-left h1 em { font-style: italic; color: var(--accent); }
+.p1-desc { font-size: 14px; color: var(--text2); line-height: 1.7; font-weight: 300; }
+.p1-inputs { display: flex; flex-direction: column; gap: 12px; }
+.input-label { font-size: 11px; font-weight: 700; color: var(--text2); letter-spacing: 0.04em; display: block; margin-bottom: 5px; }
+.p1-inputs select, .p1-inputs input { width: 100%; font-size: 14px; padding: 11px 13px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-family: var(--sans); outline: none; appearance: none; -webkit-appearance: none; transition: border-color var(--trans), box-shadow var(--trans); }
+.p1-inputs select:focus, .p1-inputs input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.p1-inputs input::placeholder { color: var(--text3); }
+
+.p1-right { padding: 36px 48px 36px 40px; display: flex; flex-direction: column; background: var(--bg); }
+.p1-right-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 16px; }
+#mindmap { width: 100%; display: block; overflow: visible; }
+.dept-node { cursor: pointer; }
+.dept-node rect { transition: filter 0.15s, opacity 0.15s; }
+.dept-node text { pointer-events: none; transition: opacity 0.15s; }
+.dept-node.unselected rect { opacity: 0.42; }
+.dept-node.unselected text { opacity: 0.42; }
+.dept-node:hover rect { filter: brightness(1.07); }
+.dept-node.selected rect { filter: drop-shadow(0 2px 6px rgba(0,0,0,0.18)); }
+.check-mark { pointer-events: none; transition: opacity 0.14s; }
+
+.p1-bottom { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
+.counter-row { display: flex; align-items: baseline; gap: 6px; }
+.counter-num { font-family: var(--serif); font-size: 30px; color: var(--accent); line-height: 1; }
+.counter-label { font-size: 13px; color: var(--text2); }
+.selected-pills { display: flex; flex-wrap: wrap; gap: 5px; min-height: 22px; }
+.sel-pill { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+.btn-primary { width: 100%; padding: 14px 20px; background: var(--text); color: #fff; border: none; border-radius: var(--radius-sm); font-family: var(--sans); font-size: 14px; font-weight: 600; letter-spacing: 0.03em; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background var(--trans), transform var(--trans); box-shadow: var(--shadow); }
+.btn-primary:hover:not(:disabled) { background: #2a2a28; transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.btn-primary:disabled { opacity: 0.32; cursor: not-allowed; }
+.btn-arrow { font-size: 18px; transition: transform var(--trans); }
+.btn-primary:hover:not(:disabled) .btn-arrow { transform: translateX(3px); }
+
+/* ══ PAGE 2: PAIN SELECTION ══ */
+#page2 { background: var(--bg); }
+.p2-body { padding: 44px 48px 64px; }
+.p2-inner { max-width: 860px; margin: 0 auto; }
+
+.p2-hero { margin-bottom: 36px; }
+.p2-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-bg); border: 1px solid var(--accent-border); padding: 4px 12px; border-radius: 20px; margin-bottom: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.p2-title { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 36px); line-height: 1.15; color: var(--text); margin-bottom: 10px; }
+.p2-subtitle { font-size: 14px; color: var(--text2); line-height: 1.7; font-weight: 300; }
+
+.sec-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+
+/* Dept pain sections */
+.dept-sections { display: flex; flex-direction: column; gap: 20px; margin-bottom: 28px; }
+.dept-section { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.dept-section-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.dept-section-tag { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+.dept-section-hint { font-size: 12px; color: var(--text3); margin-left: auto; }
+.pain-options { padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.pain-chip {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; transition: border-color var(--trans), background var(--trans);
+  background: var(--surface2);
+}
+.pain-chip:hover { border-color: var(--border2); background: var(--surface); }
+.pain-chip.selected { border-color: var(--accent); background: var(--accent-bg); }
+.pain-chip-check {
+  width: 18px; height: 18px; border-radius: 5px;
+  border: 1.5px solid var(--border2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--trans), border-color var(--trans);
+  font-size: 11px; color: transparent;
+}
+.pain-chip.selected .pain-chip-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pain-chip-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+
+/* Custom input */
+.custom-pain-wrap { padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+.custom-pain-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; font-weight: 500; }
+.custom-pain-row { display: flex; gap: 8px; }
+.custom-pain-input { flex: 1; font-size: 13px; padding: 9px 12px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); font-family: var(--sans); color: var(--text); background: var(--surface); outline: none; transition: border-color var(--trans); }
+.custom-pain-input:focus { border-color: var(--accent); }
+.custom-pain-input::placeholder { color: var(--text3); }
+.custom-pain-add { padding: 9px 14px; background: var(--text); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background var(--trans); font-family: var(--sans); }
+.custom-pain-add:hover { background: #2a2a28; }
+.custom-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.custom-tag { display: flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 10px; background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); border-radius: 20px; font-weight: 500; }
+.custom-tag-remove { cursor: pointer; opacity: 0.6; font-size: 14px; line-height: 1; }
+.custom-tag-remove:hover { opacity: 1; }
+
+.p2-cta-wrap { display: flex; align-items: center; gap: 12px; }
+.p2-selected-count { font-size: 13px; color: var(--text2); }
+.p2-selected-count span { font-weight: 700; color: var(--text); }
+
+/* ══ PAGE 3: RESULT ══ */
+#page3 { background: var(--bg); }
+.p3-body { padding: 44px 48px 64px; }
+.p3-inner { max-width: 920px; margin: 0 auto; }
+
+.p3-hero { margin-bottom: 44px; }
+.p3-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid var(--green-border); padding: 4px 12px; border-radius: 20px; margin-bottom: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.p3-title { font-family: var(--serif); font-size: clamp(24px, 2.8vw, 36px); line-height: 1.15; color: var(--text); margin-bottom: 10px; }
+.p3-subtitle { font-size: 14px; color: var(--text2); line-height: 1.7; font-weight: 300; max-width: 580px; }
+
+/* Tool stack */
+.tool-stack { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.tool-badge { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--surface); border: 1.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--text); box-shadow: var(--shadow); }
+.tool-badge-icon { font-size: 14px; }
+
+.p3-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+
+/* Problems summary */
+.problems-list { display: flex; flex-direction: column; gap: 7px; }
+.problem-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: flex-start; gap: 9px; transition: border-color var(--trans); }
+.problem-card:hover { border-color: var(--border2); }
+.prob-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.prob-dept { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px; flex-shrink: 0; white-space: nowrap; }
+.prob-text { font-size: 12px; color: var(--text2); flex: 1; line-height: 1.4; }
+
+/* Arch */
+.arch-list { display: flex; flex-direction: column; gap: 8px; }
+.arch-item { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.arch-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+.arch-num { width: 22px; height: 22px; border-radius: 6px; background: var(--text); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.arch-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.arch-desc { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 7px; }
+.arch-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.arch-tag { font-size: 9px; padding: 2px 7px; border-radius: 10px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); font-weight: 500; }
+.free-badge { font-size: 9px; padding: 2px 7px; border-radius: 10px; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); font-weight: 700; }
+
+/* Prompt */
+.prompt-wrap { background: #1e1e2e; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-lg); margin-bottom: 24px; }
+.prompt-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; background: #2a2a3e; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.prompt-dots { display: flex; gap: 6px; }
+.prompt-dot { width: 11px; height: 11px; border-radius: 50%; }
+.prompt-dot:nth-child(1) { background: #ff5f57; }
+.prompt-dot:nth-child(2) { background: #febc2e; }
+.prompt-dot:nth-child(3) { background: #28c840; }
+.prompt-filename { font-size: 11px; color: rgba(255,255,255,0.3); font-family: 'Courier New', monospace; }
+.copy-btn { font-size: 11px; padding: 5px 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; color: rgba(255,255,255,0.55); cursor: pointer; font-family: var(--sans); transition: background var(--trans), color var(--trans); }
+.copy-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+.prompt-body { padding: 20px 22px; overflow-x: auto; }
+.prompt-text { font-family: 'Courier New', monospace; font-size: 12.5px; line-height: 1.9; color: #c0c8d8; white-space: pre-wrap; word-break: break-word; }
+
+/* Steps */
+.steps-wrap { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.step-item { display: flex; gap: 14px; padding: 15px 20px; border-bottom: 1px solid var(--border); align-items: flex-start; }
+.step-item:last-child { border-bottom: none; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+.step-main { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+.step-sub { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+.btn-restart { display: inline-flex; align-items: center; gap: 8px; margin-top: 36px; font-size: 13px; color: var(--text2); background: none; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); padding: 10px 18px; cursor: pointer; font-family: var(--sans); transition: border-color var(--trans), color var(--trans); }
+.btn-restart:hover { border-color: var(--text); color: var(--text); }
+
+/* ══ DEPT GROUPS + ACCORDION ══ */
+.dept-group { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 12px; }
+
+.dept-group-hd { padding: 12px 16px; background: var(--surface2); display: flex; align-items: center; gap: 8px; cursor: pointer; transition: background var(--trans); user-select: none; }
+.dept-group-hd:hover { background: #eceee9; }
+.dept-group.open > .dept-group-hd { background: var(--accent-bg); border-bottom: 1px solid var(--accent-border); }
+.dept-group-arrow { font-size: 10px; color: var(--text3); transition: transform var(--trans); flex-shrink: 0; }
+.dept-group.open > .dept-group-hd .dept-group-arrow { transform: rotate(90deg); }
+.dept-group-count { font-size: 11px; color: var(--text3); margin-left: auto; }
+.dept-group-hint { font-size: 11px; color: var(--text3); }
+
+.dept-group-body { display: none; padding: 16px; border-top: 1px solid var(--border); }
+.dept-group.open > .dept-group-body { display: block; animation: fadeUp 0.18s ease both; }
+
+/* Problem list inside expanded group */
+.prob-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+.prob-list-item { display: flex; align-items: flex-start; gap: 7px; padding: 7px 10px; background: var(--surface2); border-radius: var(--radius-sm); font-size: 13px; color: var(--text2); }
+.prob-list-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+
+/* Solution rows inside expanded group */
+.sol-pairs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.sol-pair { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-sm); }
+.sol-pair-main { flex: 1; }
+.sol-pair-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.sol-pair-prob { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+.sol-pair-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+.sol-badge { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; letter-spacing: 0.02em; }
+.sol-badge-ai    { background: var(--green-bg);  color: var(--green);  border: 1px solid var(--green-border); }
+.sol-badge-light { background: var(--blue-bg);   color: var(--blue);   border: 1px solid var(--blue-border); }
+.sol-badge-full  { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); }
+
+.prob-prompt-label { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 7px; }
+
+/* Animations */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.page.visible .a1 { animation: fadeUp 0.4s ease both 0.04s; }
+.page.visible .a2 { animation: fadeUp 0.4s ease both 0.10s; }
+.page.visible .a3 { animation: fadeUp 0.4s ease both 0.16s; }
+.page.visible .a4 { animation: fadeUp 0.4s ease both 0.22s; }
+.page.visible .a5 { animation: fadeUp 0.4s ease both 0.28s; }
+
+@media (max-width: 880px) {
+  .p1-layout { grid-template-columns: 1fr; }
+  .p1-left { border-right: none; border-bottom: 1px solid var(--border); padding: 28px 24px; }
+  .p1-right { padding: 24px; }
+  .top-nav, .p2-body, .p3-body { padding-left: 24px; padding-right: 24px; }
+  .p3-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ PAGE 1: MIND MAP ══════════ -->
+<div class="page active" id="page1">
+  <nav class="top-nav a1">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">⚡</div>
+      Funnel Duo · SME 自动化
+    </div>
+    <div class="nav-badge">AI Vibe Coding</div>
+  </nav>
+
+  <div class="p1-layout">
+    <div class="p1-left">
+      <div class="p1-headline">
+        <div class="p1-eyebrow a2">⚡ AI Vibe Coding</div>
+        <h1 class="a2">找出你的<br>公司<em>漏钱</em>的地方</h1>
+        <p class="p1-desc a3">你的团队每天重复在做的事，AI 可以替你做。<br>用 Vibe Coding，30 分钟内搭好第一个自动化系统。</p>
+      </div>
+      <div class="p1-inputs a4">
+        <div>
+          <span class="input-label">你的行业</span>
+          <select id="industry" onchange="onIndustryChange()">
+            <option value="general">请选择行业 →</option>
+            <option value="fnb">餐饮 / F&B</option>
+            <option value="retail">零售 / 电商</option>
+            <option value="education">教育 / 培训</option>
+            <option value="healthcare">医疗 / 健康</option>
+            <option value="professional">专业服务</option>
+            <option value="manufacturing">制造业</option>
+            <option value="realestate">房地产 / 中介</option>
+            <option value="other">其他行业（自填）</option>
+          </select>
+          <input type="text" id="industry-custom" placeholder="请输入你的行业，例：物流、宠物、美容…" style="display:none;margin-top:8px"/>
+        </div>
+        <div><span class="input-label">公司名称（选填）</span>
+          <input type="text" id="companyname" placeholder="例：Funnel Duo Media"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="p1-right a5">
+      <div class="p1-right-label">你最想优化哪个部门？</div>
+      <svg id="mindmap" viewBox="0 0 500 420">
+        <g stroke="#d0cfc8" stroke-width="1.5" stroke-dasharray="5 4" fill="none">
+          <line x1="250" y1="186" x2="60"  y2="108"/>
+          <line x1="250" y1="186" x2="168" y2="64"/>
+          <line x1="250" y1="186" x2="332" y2="64"/>
+          <line x1="250" y1="186" x2="440" y2="108"/>
+          <line x1="250" y1="212" x2="60"  y2="312"/>
+          <line x1="250" y1="212" x2="168" y2="356"/>
+          <line x1="250" y1="212" x2="332" y2="356"/>
+          <line x1="250" y1="212" x2="440" y2="312"/>
+        </g>
+        <rect x="172" y="176" width="156" height="48" rx="12" fill="#1a1a18" stroke="#d4a017" stroke-width="1.5"/>
+        <text id="center-line1" x="250" y="195" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="600" fill="#ffffff" font-family="'DM Sans',sans-serif">你的公司</text>
+        <text id="center-line2" x="250" y="213" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#888880" font-family="'DM Sans',sans-serif">你最想优化哪个？</text>
+
+        <g class="dept-node unselected" id="n-sales" onclick="toggleDept('sales')">
+          <rect x="8" y="88" width="104" height="40" rx="8" fill="#ddeeff" stroke="#4a90d9" stroke-width="2"/>
+          <text x="60" y="108" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#1a5c9e" font-family="'DM Sans',sans-serif">销售部门</text>
+          <circle class="check-mark" cx="104" cy="92" r="7" fill="#4a90d9" style="opacity:0"/>
+          <text class="check-mark" x="104" y="92" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-market" onclick="toggleDept('market')">
+          <rect x="116" y="44" width="104" height="40" rx="8" fill="#ddf5e8" stroke="#2e9e5e" stroke-width="2"/>
+          <text x="168" y="64" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#1a6e3a" font-family="'DM Sans',sans-serif">市场部门</text>
+          <circle class="check-mark" cx="212" cy="48" r="7" fill="#2e9e5e" style="opacity:0"/>
+          <text class="check-mark" x="212" y="48" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-service" onclick="toggleDept('service')">
+          <rect x="280" y="44" width="104" height="40" rx="8" fill="#fff3d8" stroke="#c88a18" stroke-width="2"/>
+          <text x="332" y="64" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#8a5a08" font-family="'DM Sans',sans-serif">客服部门</text>
+          <circle class="check-mark" cx="376" cy="48" r="7" fill="#c88a18" style="opacity:0"/>
+          <text class="check-mark" x="376" y="48" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-ops" onclick="toggleDept('ops')">
+          <rect x="388" y="88" width="104" height="40" rx="8" fill="#ede8ff" stroke="#7050c8" stroke-width="2"/>
+          <text x="440" y="108" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#4a2e9e" font-family="'DM Sans',sans-serif">运营部门</text>
+          <circle class="check-mark" cx="484" cy="92" r="7" fill="#7050c8" style="opacity:0"/>
+          <text class="check-mark" x="484" y="92" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-stock" onclick="toggleDept('stock')">
+          <rect x="8" y="292" width="104" height="40" rx="8" fill="#ffe8d8" stroke="#c86020" stroke-width="2"/>
+          <text x="60" y="312" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#8a3a08" font-family="'DM Sans',sans-serif">库存部门</text>
+          <circle class="check-mark" cx="104" cy="296" r="7" fill="#c86020" style="opacity:0"/>
+          <text class="check-mark" x="104" y="296" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-finance" onclick="toggleDept('finance')">
+          <rect x="116" y="336" width="104" height="40" rx="8" fill="#ffe0ee" stroke="#c82868" stroke-width="2"/>
+          <text x="168" y="356" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#8a1848" font-family="'DM Sans',sans-serif">财务部门</text>
+          <circle class="check-mark" cx="212" cy="340" r="7" fill="#c82868" style="opacity:0"/>
+          <text class="check-mark" x="212" y="340" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-hr" onclick="toggleDept('hr')">
+          <rect x="280" y="336" width="104" height="40" rx="8" fill="#e8f8d8" stroke="#4a9820" stroke-width="2"/>
+          <text x="332" y="356" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#2a6808" font-family="'DM Sans',sans-serif">人事部门</text>
+          <circle class="check-mark" cx="376" cy="340" r="7" fill="#4a9820" style="opacity:0"/>
+          <text class="check-mark" x="376" y="340" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+        <g class="dept-node unselected" id="n-mgmt" onclick="toggleDept('mgmt')">
+          <rect x="388" y="292" width="104" height="40" rx="8" fill="#eeeeea" stroke="#888878" stroke-width="2"/>
+          <text x="440" y="312" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="600" fill="#444438" font-family="'DM Sans',sans-serif">管理层</text>
+          <circle class="check-mark" cx="484" cy="296" r="7" fill="#888878" style="opacity:0"/>
+          <text class="check-mark" x="484" y="296" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff" font-weight="700" font-family="'DM Sans',sans-serif" style="opacity:0">✓</text>
+        </g>
+      </svg>
+
+      <div class="p1-bottom">
+        <div class="counter-row">
+          <span class="counter-num" id="counter-num">0</span>
+          <span class="counter-label">个部门已选择</span>
+        </div>
+        <div class="selected-pills" id="selected-pills"></div>
+        <button class="btn-primary" id="gen-btn" onclick="goP2()" disabled>
+          <span>下一步：确认你的问题</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 2: PAIN SELECTION ══════════ -->
+<div class="page" id="page2">
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">⚡</div>
+      Funnel Duo · SME 自动化
+    </div>
+    <button class="btn-restart" style="margin:0" onclick="goPage(1)">← 返回</button>
+  </nav>
+
+  <div class="p2-body">
+  <div class="p2-inner">
+
+    <div class="p2-hero a1">
+      <div class="p2-kicker">第二步 · 确认问题</div>
+      <div class="p2-title" id="p2-title">这些是你的核心痛点吗？</div>
+      <div class="p2-subtitle">以下是根据你的行业和部门推荐的常见问题。<br>勾选符合你的，也可以自己补充描述。</div>
+    </div>
+
+    <div class="dept-sections a2" id="dept-sections"></div>
+
+    <div class="a3" style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <div class="p2-selected-count">已确认 <span id="pain-count">0</span> 个问题</div>
+      <button class="btn-primary" id="gen-btn2" style="width:auto;padding:13px 28px" onclick="generate()" disabled>
+        <span>生成我的 Vibe Coding 方案</span>
+        <span class="btn-arrow" style="margin-left:12px">→</span>
+      </button>
+    </div>
+
+  </div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE 3: RESULT ══════════ -->
+<div class="page" id="page3">
+  <nav class="top-nav">
+    <div class="nav-logo">
+      <div class="nav-logo-icon">⚡</div>
+      Funnel Duo · SME 自动化
+    </div>
+    <button class="btn-restart" style="margin:0" onclick="goPage(2)">← 返回修改</button>
+  </nav>
+
+  <div class="p3-body">
+  <div class="p3-inner">
+
+    <div class="p3-hero a1">
+      <div class="p3-kicker">✓ 你的专属方案</div>
+      <div class="p3-title" id="p3-title"></div>
+      <div class="p3-subtitle" id="p3-subtitle"></div>
+    </div>
+
+    <div class="a2">
+      <div class="sec-label" style="margin-bottom:12px">你的解决方案 · 点击每个问题查看方法</div>
+      <div id="p3-solutions"></div>
+    </div>
+
+    <div style="display:none">
+      <div class="problems-list" id="p3-problems"></div>
+      <div class="arch-list" id="p3-arch"></div>
+      </div>
+    </div>
+
+    <div class="a4">
+      <div class="sec-label" style="margin-bottom:12px">起步 Prompt · 每个部门一个，直接复制给 Claude</div>
+      <div id="p3-prompts" style="display:flex;flex-direction:column;gap:12px;margin-bottom:4px"></div>
+    </div>
+
+    <div class="a5">
+      <div class="sec-label">接下来怎么做</div>
+      <div class="steps-wrap" id="p3-steps"></div>
+    </div>
+
+    <button class="btn-restart" onclick="goPage(1)">← 重新开始</button>
+
+  </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────
+const DEPTS = {
+  sales:   { name:'销售部门',   fill:'#ddeeff', stroke:'#4a90d9', text:'#1a5c9e', pains:['客户跟进慢，容易漏单','报价流程繁琐耗时','销售数据无法实时追踪','新客来源没有系统记录'] },
+  market:  { name:'市场部门',   fill:'#ddf5e8', stroke:'#2e9e5e', text:'#1a6e3a', pains:['内容产出慢，跟不上发布节奏','广告数据手动整理费时','活动策划没有系统流程','多平台内容发布重复操作'] },
+  service: { name:'客服部门',   fill:'#fff3d8', stroke:'#c88a18', text:'#8a5a08', pains:['重复回答同样的问题浪费时间','客诉没有系统追踪容易遗漏','回复速度慢影响客户体验','FAQ 没有统一知识库'] },
+  ops:     { name:'运营部门',   fill:'#ede8ff', stroke:'#7050c8', text:'#4a2e9e', pains:['日常 SOP 靠人记，容易出错','关键运营数据分散难汇总','团队执行进度无法追踪','各部门数据没有统一平台'] },
+  stock:   { name:'库存部门',   fill:'#ffe8d8', stroke:'#c86020', text:'#8a3a08', pains:['库存盘点靠人工，容易出错','不知道什么时候该补货','出入库没有系统记录','库存数据和销售数据脱节'] },
+  finance: { name:'财务部门',   fill:'#ffe0ee', stroke:'#c82868', text:'#8a1848', pains:['收支记录靠手动容易漏项','月底对账耗时费力','看不清楚哪里在漏钱','报销审批流程拖沓'] },
+  hr:      { name:'人事部门',   fill:'#e8f8d8', stroke:'#4a9820', text:'#2a6808', pains:['筛选简历耗时容易漏掉好人才','员工信息分散难以管理','考勤记录手动整理费时','入职流程没有标准化'] },
+  mgmt:    { name:'管理层',     fill:'#eeeeea', stroke:'#888878', text:'#444438', pains:['各部门数据靠人工汇总浪费时间','看不到公司整体实时状况','决策时缺乏数据支撑','每周报告需要人手动生成'] }
+};
+
+const IND_EXTRA = {
+  fnb:          { sales:'新客获取成本高，预订全靠人工', market:'节日活动内容产出跟不上', service:'高峰期客诉无法及时处理', ops:'多门店数据无法统一查看', stock:'食材浪费严重，补货靠经验', finance:'多个收款渠道对账混乱', hr:'兼职员工排班协调困难', mgmt:'各门店每日营业情况不透明' },
+  retail:       { sales:'线上线下库存不同步导致超卖', market:'产品上新文案产出跟不上', service:'退换货流程繁琐客户体验差', ops:'多平台促销活动同步太慢', stock:'爆款断货和滞销积压同时发生', finance:'多平台佣金和退款对账复杂', hr:'旺季临时工招募管理困难', mgmt:'多平台销售数据无法统一看' },
+  education:    { sales:'试听课后跟进转化太慢', market:'招生内容无法持续稳定产出', service:'学员同类问题重复消耗人力', ops:'课程排期和出勤追踪耗时', stock:'教材和教具库存管理混乱', finance:'学费分期收取追踪繁琐', hr:'兼职讲师排课协调困难', mgmt:'招生漏斗数据看不清楚' },
+  healthcare:   { sales:'新患者预约流程过于复杂', market:'专业医疗内容难以持续产出', service:'复诊提醒全靠人工电话', ops:'诊室资源和排班难以协调', stock:'药品和耗材效期管理繁琐', finance:'保险理赔和自费对账复杂', hr:'医护人员排班协调困难', mgmt:'门诊量和收入数据严重滞后' },
+  professional: { sales:'高价值客户跟进周期太长', market:'专业内容产出质量和速度难兼顾', service:'客户频繁询问项目进度状态', ops:'多项目并行追踪消耗大量精力', stock:'软件授权和订阅到期没有提醒', finance:'项目账单开具和催收流程慢', hr:'核心人才招募周期太长', mgmt:'各项目盈亏情况难以实时看清' },
+  manufacturing:{ sales:'报价单生成和跟进流程太慢', market:'B2B 营销内容严重缺乏', service:'售后工单处理响应太慢', ops:'生产进度和交期追踪困难', stock:'原材料安全库存难以精准管理', finance:'生产成本和项目利润核算复杂', hr:'车间班次协调和绩效统计难', mgmt:'产能利用率和交付率不透明' },
+  realestate:   { sales:'大量询盘无法及时跟进响应', market:'房源文案和推广内容产出太慢', service:'看房预约和跟进管理混乱', ops:'交易进度和合同文件管理混乱', stock:'房源信息更新不及时或有错误', finance:'佣金计算和分配容易出错', hr:'经纪人绩效和目标追踪困难', mgmt:'整体成交量和收入情况不透明' }
+};
+
+const IND_LABELS = { fnb:'餐饮/F&B', retail:'零售/电商', education:'教育/培训', healthcare:'医疗/健康', professional:'专业服务', manufacturing:'制造业', realestate:'房地产/中介', general:'', other:'' };
+
+// Per-pain solution mapping (parallel to DEPTS[key].pains array)
+const PAIN_SOLUTIONS = {
+  sales: [
+    { name:'客户跟进提醒系统', type:'light', tool:'Claude Code 脚本',  desc:'自动追踪每条询盘状态，到期前发邮件提醒，确保没有一条客户漏跟进' },
+    { name:'一键报价生成器',   type:'ai',    tool:'Claude Pro 直接用', desc:'把报价模板告诉 Claude，输入客户需求，10 秒生成完整报价单' },
+    { name:'销售数据看板',     type:'full',  tool:'Vibe Coding 系统',  desc:'实时显示每个客户跟进阶段和团队整体成交率，随时掌握销售状态' },
+    { name:'询盘渠道分析工具', type:'light', tool:'Claude Code 脚本',  desc:'自动记录每条询盘来源，月底出报告分析哪个渠道 ROI 最高' },
+  ],
+  market: [
+    { name:'AI 多平台内容生成器', type:'ai',    tool:'Claude Pro 直接用', desc:'一个主题，Claude 自动输出小红书/公众号/朋友圈多版本内容，一键复制发布' },
+    { name:'广告数据自动日报',    type:'light', tool:'Claude Code 脚本',  desc:'每天定时汇总各平台广告数据，自动生成图表日报发到指定邮箱' },
+    { name:'活动策划生成器',      type:'ai',    tool:'Claude Pro 直接用', desc:'输入活动主题和预算，Claude 自动生成完整执行清单和时间线' },
+    { name:'AI 多平台发布助手',   type:'ai',    tool:'Claude Pro 直接用', desc:'一套内容，Claude 自动改写成不同平台格式，减少 90% 重复操作' },
+  ],
+  service: [
+    { name:'AI 快速回复起草器', type:'ai',    tool:'Claude Pro 直接用', desc:'把客户问题丢给 Claude，3 秒生成专业回复草稿，确认后发出' },
+    { name:'客诉追踪看板',      type:'light', tool:'Claude Code 脚本',  desc:'每条客诉有状态、负责人、截止时间，未解决自动发提醒' },
+    { name:'回复速度监控报表',  type:'light', tool:'Claude Code 脚本',  desc:'自动统计客服平均首响时间，生成周报，识别服务瓶颈' },
+    { name:'AI 知识库 + 搜索', type:'ai',    tool:'Claude Pro 直接用', desc:'把所有 FAQ 整理给 Claude，客服用自然语言提问，即时获得标准答案' },
+  ],
+  ops: [
+    { name:'数字化 SOP 检查表', type:'light', tool:'Claude Code 脚本',  desc:'把所有操作流程变成电子清单，执行有记录，出错有追踪，不再靠人记' },
+    { name:'运营数据自动日报',  type:'light', tool:'Claude Code 脚本',  desc:'每天定时汇总各部门关键指标，自动发到群组，不再等人工整理' },
+    { name:'团队任务追踪板',    type:'light', tool:'Claude Code 脚本',  desc:'每个任务有负责人和截止日期，接近 deadline 自动提醒' },
+    { name:'全公司数据看板',    type:'full',  tool:'Vibe Coding 系统',  desc:'各部门数据统一展示，实时同步，管理层随时查看整体状况' },
+  ],
+  stock: [
+    { name:'库存进出记录系统',  type:'full',  tool:'Vibe Coding 系统',  desc:'录入进出库，实时库存量自动计算，告别手工盘点和 Excel 表格' },
+    { name:'低库存自动提醒',    type:'light', tool:'Claude Code 脚本',  desc:'设定安全库存量，低于阈值自动发邮件提醒，不再靠人盯' },
+    { name:'进出库流水系统',    type:'light', tool:'Claude Code 脚本',  desc:'每次进出库自动打时间戳，月底对账有完整流水可查' },
+    { name:'库存销售联动看板',  type:'full',  tool:'Vibe Coding 系统',  desc:'库存量和销售数据实时挂钩，一眼看清爆款缺货和滞销积压' },
+  ],
+  finance: [
+    { name:'收支流水记录系统',  type:'light', tool:'Claude Code 脚本',  desc:'每笔收支录入即分类，月底一键出报告，不再手动汇总' },
+    { name:'月度对账自动报表',  type:'light', tool:'Claude Code 脚本',  desc:'定时汇总所有账目，生成月度对账单，从几天压缩到几分钟' },
+    { name:'财务健康看板',      type:'full',  tool:'Vibe Coding 系统',  desc:'实时展示各业务线盈亏，让漏钱的地方无处遁形' },
+    { name:'报销审批流程系统',  type:'light', tool:'Claude Code 脚本',  desc:'员工提交报销，系统自动通知审批人，状态实时可见' },
+  ],
+  hr: [
+    { name:'AI 简历筛选助手',   type:'ai',    tool:'Claude Pro 直接用', desc:'把 JD 和简历发给 Claude，自动评分排序，10 分钟处理 100 份' },
+    { name:'员工档案管理系统',  type:'full',  tool:'Vibe Coding 系统',  desc:'所有员工信息集中数字化管理，搜索即得，更新方便' },
+    { name:'考勤自动统计系统',  type:'light', tool:'Claude Code 脚本',  desc:'打卡数据自动汇总计算，月底生成考勤报告，省去手动整理' },
+    { name:'数字化入职清单',    type:'light', tool:'Claude Code 脚本',  desc:'新员工入职每个步骤数字化，有负责人有截止日，进度清晰可见' },
+  ],
+  mgmt: [
+    { name:'AI 数据摘要助手',    type:'ai',    tool:'Claude Pro 直接用', desc:'各部门把原始数据发给 Claude，自动生成 3 分钟可读的管理摘要' },
+    { name:'公司实时数据看板',   type:'full',  tool:'Vibe Coding 系统',  desc:'所有部门核心 KPI 一页展示，实时更新，无需等人工汇报' },
+    { name:'数据分析决策报告',   type:'ai',    tool:'Claude Pro 直接用', desc:'导入历史数据，Claude 分析趋势，生成带结论的决策分析报告' },
+    { name:'AI 自动周报生成器',  type:'ai',    tool:'Claude Pro 直接用', desc:'各部门输入原始数字，Claude 自动整合输出标准化管理周报' },
+  ],
+};
+
+const SOL_TYPE_LABEL = {
+  ai:    '无需编程 · Claude 直接用',
+  light: '轻量 Vibe Coding',
+  full:  '完整 Vibe Coding 系统',
+};
+
+// State
+const selectedDepts = new Set();
+const selectedPains = {}; // { deptKey: Set<string> }
+const customPains = {};   // { deptKey: string[] }
+
+// ── PAGE 1: MIND MAP ─────────────────────────────────────────────
+function toggleDept(key) {
+  const node = document.getElementById('n-' + key);
+  const checks = node.querySelectorAll('.check-mark');
+  if (selectedDepts.has(key)) {
+    selectedDepts.delete(key);
+    node.classList.add('unselected'); node.classList.remove('selected');
+    checks.forEach(c => c.style.opacity = '0');
+  } else {
+    selectedDepts.add(key);
+    node.classList.remove('unselected'); node.classList.add('selected');
+    checks.forEach(c => c.style.opacity = '1');
+  }
+  updateP1UI();
+}
+
+function updateP1UI() {
+  document.getElementById('counter-num').textContent = selectedDepts.size;
+  document.getElementById('selected-pills').innerHTML = [...selectedDepts].map(k => {
+    const d = DEPTS[k];
+    return `<span class="sel-pill" style="background:${d.fill};color:${d.text};border:1.5px solid ${d.stroke}60">${d.name}</span>`;
+  }).join('');
+  document.getElementById('gen-btn').disabled = selectedDepts.size === 0;
+  updateCenterNode();
+}
+
+function updateCenterNode() {
+  const co  = document.getElementById('companyname').value.trim();
+  const lbl = getIndustryLabel();
+  document.getElementById('center-line1').textContent = co || (lbl || '你的公司');
+  const line2 = selectedDepts.size > 0 ? '已选 ' + selectedDepts.size + ' 个部门 ✓' : '你最想优化哪个？';
+  document.getElementById('center-line2').textContent = line2;
+  document.getElementById('center-line2').setAttribute('fill', selectedDepts.size > 0 ? '#d4a017' : '#888880');
+}
+
+function onIndustryChange() {
+  const val = document.getElementById('industry').value;
+  const customInput = document.getElementById('industry-custom');
+  if (val === 'other') {
+    customInput.style.display = 'block';
+    customInput.focus();
+  } else {
+    customInput.style.display = 'none';
+  }
+  updateCenterNode();
+}
+
+function getIndustryLabel() {
+  const val = document.getElementById('industry').value;
+  if (val === 'other') {
+    const custom = document.getElementById('industry-custom').value.trim();
+    return custom || '其他行业';
+  }
+  return IND_LABELS[val] || '';
+}
+
+document.getElementById('industry').addEventListener('change', updateCenterNode);
+document.getElementById('companyname').addEventListener('input', updateCenterNode);
+
+function goP2() {
+  const industry = document.getElementById('industry').value || 'general';
+  const company  = document.getElementById('companyname').value.trim() || '你的公司';
+  document.getElementById('p2-title').textContent = company + ' · 确认你的核心问题';
+
+  const container = document.getElementById('dept-sections');
+  container.innerHTML = '';
+
+  [...selectedDepts].forEach(key => {
+    const d    = DEPTS[key];
+    const ind  = IND_EXTRA[industry];
+    const allPains = ind && ind[key]
+      ? [ind[key], ...d.pains.slice(1)]
+      : d.pains;
+
+    if (!selectedPains[key]) selectedPains[key] = new Set();
+    if (!customPains[key])   customPains[key]   = [];
+
+    const sec = document.createElement('div');
+    sec.className = 'dept-section';
+    sec.id = 'sec-' + key;
+    sec.innerHTML = `
+      <div class="dept-section-head">
+        <span class="dept-section-tag" style="background:${d.fill};color:${d.text};border:1px solid ${d.stroke}50">${d.name}</span>
+        <span class="dept-section-hint">点击勾选符合的问题</span>
+      </div>
+      <div class="pain-options" id="pains-${key}">
+        ${allPains.map((p, i) => `
+          <div class="pain-chip" id="chip-${key}-${i}" onclick="togglePain('${key}','${p}','chip-${key}-${i}')">
+            <div class="pain-chip-check">✓</div>
+            <div class="pain-chip-text">${p}</div>
+          </div>`).join('')}
+      </div>
+      <div class="custom-pain-wrap">
+        <div class="custom-pain-label">＋ 还有其他问题？自己描述（选填）</div>
+        <div class="custom-pain-row">
+          <input class="custom-pain-input" id="custom-input-${key}" placeholder="例：每月月底要花整天核对账目…" maxlength="80"/>
+          <button class="custom-pain-add" onclick="addCustomPain('${key}')">添加</button>
+        </div>
+        <div class="custom-tags" id="custom-tags-${key}"></div>
+      </div>`;
+    container.appendChild(sec);
+  });
+
+  updatePainCount();
+  goPage(2);
+}
+
+function togglePain(key, pain, chipId) {
+  const chip = document.getElementById(chipId);
+  if (selectedPains[key].has(pain)) {
+    selectedPains[key].delete(pain);
+    chip.classList.remove('selected');
+  } else {
+    selectedPains[key].add(pain);
+    chip.classList.add('selected');
+  }
+  updatePainCount();
+}
+
+function addCustomPain(key) {
+  const inp = document.getElementById('custom-input-' + key);
+  const val = inp.value.trim();
+  if (!val) return;
+  customPains[key].push(val);
+  selectedPains[key].add(val);
+  inp.value = '';
+
+  const tagsEl = document.getElementById('custom-tags-' + key);
+  const idx = customPains[key].length - 1;
+  const tag = document.createElement('div');
+  tag.className = 'custom-tag';
+  tag.id = 'ctag-' + key + '-' + idx;
+  tag.innerHTML = `<span>${val}</span><span class="custom-tag-remove" onclick="removeCustomPain('${key}',${idx},'${val}')">×</span>`;
+  tagsEl.appendChild(tag);
+  updatePainCount();
+}
+
+function removeCustomPain(key, idx, val) {
+  const el = document.getElementById('ctag-' + key + '-' + idx);
+  if (el) el.remove();
+  selectedPains[key].delete(val);
+  customPains[key][idx] = null;
+  updatePainCount();
+}
+
+function updatePainCount() {
+  let total = 0;
+  Object.values(selectedPains).forEach(s => total += s.size);
+  document.getElementById('pain-count').textContent = total;
+  document.getElementById('gen-btn2').disabled = total === 0;
+}
+
+// ── PAGE 3: GENERATE ─────────────────────────────────────────────
+function generate() {
+  const industry = document.getElementById('industry').value || 'general';
+  const company  = document.getElementById('companyname').value.trim() || '你的公司';
+  const indLabel = getIndustryLabel() || '中小企业';
+  const keys     = [...selectedDepts];
+
+  // Collect all confirmed pains
+  const allProblems = [];
+  keys.forEach(k => {
+    const pains = [...(selectedPains[k] || [])];
+    pains.forEach(p => allProblems.push({ dept: k, pain: p }));
+  });
+
+  // Title
+  document.getElementById('p3-title').textContent = company + ' · 你的自动化方案';
+  document.getElementById('p3-subtitle').textContent =
+    '针对你确认的 ' + allProblems.length + ' 个问题，每个问题都有专属解决工具，难度不同，可以逐步推进。';
+
+  // Group by dept — one accordion per dept
+  const indVal = industry;
+  let solHtml = '';
+  keys.forEach(key => {
+    const d = DEPTS[key];
+    const pains = [...(selectedPains[key] || [])];
+    if (!pains.length) return;
+
+    const deptPainsAll = (IND_EXTRA[indVal] && IND_EXTRA[indVal][key])
+      ? [IND_EXTRA[indVal][key], ...d.pains.slice(1)]
+      : d.pains;
+    const solList = PAIN_SOLUTIONS[key] || [];
+
+    // Build per-problem solution rows
+    const solPairsHtml = pains.map(pain => {
+      const painIdx = deptPainsAll.indexOf(pain);
+      const sol = solList[painIdx] || solList[0] || { name:'自动化工具', type:'light', tool:'Claude Code 脚本', desc:'用 Vibe Coding 搭建专属工具解决此问题' };
+      const badgeClass = 'sol-badge-' + sol.type;
+      return `<div class="sol-pair">
+        <div class="sol-pair-main">
+          <div class="sol-pair-name">${sol.name}</div>
+          <div class="sol-pair-prob">针对：${pain}</div>
+          <div class="sol-pair-desc">${sol.desc}</div>
+        </div>
+        <span class="sol-badge ${badgeClass}">${SOL_TYPE_LABEL[sol.type]}</span>
+      </div>`;
+    }).join('');
+
+    // One shared prompt for the whole dept
+    const promptId = `pdept-${key}`;
+    const deptPromptText = buildDeptSharedPrompt(key, pains, deptPainsAll, solList, company, indLabel);
+
+    solHtml += `<div class="dept-group" id="dg-${key}">
+      <div class="dept-group-hd" onclick="toggleDeptGroup('dg-${key}')">
+        <span class="dept-group-arrow">▶</span>
+        <span class="prob-dept" style="background:${d.fill};color:${d.text};border:1px solid ${d.stroke}50">${d.name}</span>
+        <span class="dept-group-hint">${pains.map(p => p.length > 16 ? p.slice(0,15)+'…' : p).join('　')}</span>
+        <span class="dept-group-count">${pains.length} 个问题</span>
+      </div>
+      <div class="dept-group-body">
+        <div class="sol-pairs">${solPairsHtml}</div>
+        <div class="prob-prompt-label">起步 Prompt</div>
+        <div class="prompt-wrap" style="margin-bottom:0">
+          <div class="prompt-header">
+            <div class="prompt-dots"><div class="prompt-dot"></div><div class="prompt-dot"></div><div class="prompt-dot"></div></div>
+            <span class="prompt-filename">${key}-prompt.txt</span>
+            <button class="copy-btn" onclick="copyDeptPrompt(this,'${promptId}')">复制</button>
+          </div>
+          <div class="prompt-body">
+            <div class="prompt-text" id="${promptId}">${deptPromptText}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('p3-solutions').innerHTML = solHtml;
+  document.getElementById('p3-prompts').innerHTML = '';
+
+  // Steps
+  document.getElementById('p3-steps').innerHTML = buildSteps().map((s, i) => `
+    <div class="step-item">
+      <div class="step-num">${String(i+1).padStart(2,'0')}</div>
+      <div><div class="step-main">${s.main}</div><div class="step-sub">${s.sub}</div></div>
+    </div>`).join('');
+
+  goPage(3);
+}
+
+
+function buildDeptSharedPrompt(key, pains, deptPainsAll, solList, company, indLabel) {
+  const d = DEPTS[key];
+  const painLines = pains.map(p => `- ${p}`).join('\n');
+  const types = pains.map(p => {
+    const idx = deptPainsAll.indexOf(p);
+    return (solList[idx] || solList[0] || { type:'light' }).type;
+  });
+  const isAllAI = types.every(t => t === 'ai');
+  const solNames = pains.map(p => {
+    const idx = deptPainsAll.indexOf(p);
+    return (solList[idx] || solList[0] || { name:'自动化工具' }).name;
+  }).join('、');
+
+  if (isAllAI) {
+    return `我的${d.name}有这些问题：
+${painLines}
+
+公司：${company}，行业：${indLabel}
+
+请帮我针对每个问题：
+1. 给我一个马上可以用的解决方法
+2. 提供可以直接复制使用的 Claude Prompt 模板
+3. 步骤要简单，不需要写代码`;
+  } else {
+    return `帮我用 Claude Code 搭建${d.name}自动化工具（${solNames}）。
+
+公司：${company}，行业：${indLabel}
+
+要解决的问题：
+${painLines}
+
+技术要求：
+- 原生 HTML/CSS/JS + Node.js，保持简单，不用复杂框架
+- 如需存数据，用 Supabase（PostgreSQL）
+- 本地可运行，后续可部署到 Vercel
+
+请先给我方案概述，我确认后再逐步生成代码。`;
+  }
+}
+
+function toggleDeptGroup(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+function buildSteps() {
+  return [
+    { main:'第一步：从最痛的问题开始', sub:'不要一次解决所有问题。选一个最影响生意的问题，先把那个工具做出来' },
+    { main:'第二步：复制 Prompt，让 Claude 帮你搭', sub:'把下方 Prompt 发给 Claude Code，它会问你几个问题，然后直接生成代码' },
+    { main:'第三步：试用一周，确认有效', sub:'先在小范围内试用，确认解决了问题再推广给团队' },
+    { main:'第四步：逐步扩展其他工具', sub:'第一个工具跑通之后，再按方案逐步添加其他自动化功能' },
+  ];
+}
+
+function copyDeptPrompt(btn, id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '已复制 ✓'; btn.style.color = '#28c840';
+    setTimeout(() => { btn.textContent = '复制'; btn.style.color = ''; }, 2200);
+  });
+}
+
+function goPage(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active','visible'));
+  const t = document.getElementById('page' + n);
+  t.classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('visible')));
+  window.scrollTo(0, 0);
+}
+
+updateP1UI();
+setTimeout(() => document.getElementById('page1').classList.add('visible'), 30);
+document.getElementById('industry-custom').addEventListener('input', updateCenterNode);
+</script>
+</body>
+</html>
